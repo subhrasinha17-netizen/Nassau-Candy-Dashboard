@@ -146,7 +146,13 @@ fig4 = px.pie(
 )
 
 st.plotly_chart(fig4, use_container_width=True)
+col1, col2 = st.columns(2)
 
+with col1:
+    st.plotly_chart(fig1, use_container_width=True)
+
+with col2:
+    st.plotly_chart(fig2, use_container_width=True)
 # Data preview
 st.header("Sales Data Records")
 st.dataframe(data, use_container_width=True)
