@@ -18,6 +18,8 @@ st.set_page_config(
     layout="wide"
 )
 
+# APPLY CUSTOM DESIGN
+apply_custom_style()
 st.title("🍬 Nassau Candy Distributor")
 st.subheader("Sales, Profitability & Business Intelligence Dashboard")
 
