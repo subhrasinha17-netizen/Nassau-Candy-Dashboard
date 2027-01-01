@@ -1,463 +1,833 @@
 
-# ============================================================
-# 17. ADVANCED POWER BI-STYLE VISUALIZATIONS
-# ============================================================
+import streamlit as st
+import pandas as pd
+import numpy as np
+import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+from pathlib import Path
 
-st.header("11. Advanced Business Intelligence Visualizations")
+# --------------------------------------------------
+# 1. PAGE CONFIGURATION
+# --------------------------------------------------
 
-st.markdown("""
-This section presents advanced visual analytics inspired by
-Microsoft Power BI. These visualizations help transform transaction
-data into meaningful business intelligence.
-
-The charts examine financial performance, customer behaviour,
-product contribution, sales distribution and regional efficiency.
-""")
-
-# ------------------------------------------------------------
-# A. GROSS PROFIT MARGIN GAUGE
-# ------------------------------------------------------------
-
-st.subheader("A. Gross Profit Margin Performance")
-
-st.markdown("""
-The gauge chart measures the proportion of revenue retained as
-gross profit. It provides a quick visual assessment of profitability.
-
-A higher margin indicates that a larger share of sales revenue
-remains after accounting for the recorded product costs.
-""")
-
-margin = (
-    filtered_df["Gross Profit"].sum()
-    / filtered_df["Sales"].sum() * 100
-    if filtered_df["Sales"].sum() != 0 else 0
+st.set_page_config(
+    page_title="Nassau Candy BI Dashboard",
+    page_icon="🍬",
+    layout="wide"
 )
 
-fig = go.Figure(go.Indicator(
-    mode="gauge+number",
-    value=margin,
-    number={"suffix": "%"},
-    title={"text": "Gross Profit Margin"},
-    gauge={
-        "axis": {"range": [0, 100]},
-        "bar": {"color": "#2878B5"},
-        "steps": [
-            {"range": [0, 25], "color": "#FADBD8"},
-            {"range": [25, 50], "color": "#FDEBD0"},
-            {"range": [50, 75], "color": "#FCF3CF"},
-            {"range": [75, 100], "color": "#D5F5E3"}
-        ]
-    }
-))
-
-fig.update_layout(height=350)
-st.plotly_chart(fig, use_container_width=True)
-
-st.info(
-    f"The current gross profit margin is {margin:.2f}%. "
-    "This indicator summarises the relationship between gross profit "
-    "and revenue for the selected transactions."
-)
-
-# ------------------------------------------------------------
-# B. WATERFALL CHART
-# ------------------------------------------------------------
-
-st.subheader("B. Revenue, Cost and Profit Waterfall")
+st.title("🍬 Nassau Candy Distributor")
+st.subheader("Sales, Profitability & Business Intelligence Dashboard")
 
 st.markdown("""
-A waterfall chart illustrates how revenue is reduced by costs
-to arrive at the gross profit figure.
-
-It is useful for understanding the financial composition of
-business performance.
+Explore sales performance, product contribution, customer behaviour,
+regional patterns and financial outcomes using interactive charts.
 """)
 
-sales_value = filtered_df["Sales"].sum()
-cost_value = filtered_df["Cost"].sum()
-profit_value = filtered_df["Gross Profit"].sum()
+# --------------------------------------------------
+# 2. LOAD DATASET
+# --------------------------------------------------
 
-fig = go.Figure(go.Waterfall(
-    name="Financial Breakdown",
-    orientation="v",
-    measure=["relative", "relative", "total"],
-    x=["Total Sales", "Total Cost", "Gross Profit"],
-    y=[sales_value, -cost_value, profit_value],
-    text=[
-        f"${sales_value:,.0f}",
-        f"-${cost_value:,.0f}",
-        f"${profit_value:,.0f}"
-    ],
-    textposition="outside"
-))
+@st.cache_data
+def load_csv(source):
+    data = pd.read_csv(source)
+    data.columns = data.columns.astype(str).str.strip()
 
-fig.update_layout(
-    title="Financial Waterfall Analysis",
-    yaxis_title="Amount ($)",
-    height=450,
-    template="plotly_white"
-)
-
-st.plotly_chart(fig, use_container_width=True)
-
-st.markdown("""
-**Business interpretation:** This visualization compares the
-recorded sales, costs and gross profit. It can help management
-understand how much revenue remains after product costs.
-
-Note: The waterfall uses the reported Gross Profit column.
-If Gross Profit is not calculated as Sales minus Cost in the
-source data, the displayed figures may not reconcile.
-""")
-
-# ------------------------------------------------------------
-# C. SALES FUNNEL
-# ------------------------------------------------------------
-
-st.subheader("C. Top Product Sales Funnel")
-
-st.markdown("""
-The funnel chart ranks the leading products by revenue.
-It makes it easier to identify the products contributing
-the largest monetary values to overall business performance.
-""")
-
-funnel_data = (
-    filtered_df.groupby("Product Name")["Sales"]
-    .sum()
-    .nlargest(10)
-    .reset_index()
-    .sort_values("Sales", ascending=False)
-)
-
-fig = px.funnel(
-    funnel_data,
-    x="Sales",
-    y="Product Name",
-    title="Top 10 Products by Revenue"
-)
-
-fig.update_layout(
-    height=450,
-    template="plotly_white"
-)
-
-st.plotly_chart(fig, use_container_width=True)
-
-st.markdown("""
-**Business interpretation:** Products appearing at the top of the
-ranking generate the highest revenue. Lower-ranked products can
-be investigated for demand, pricing and distribution opportunities.
-
-This is a ranking funnel, not a conversion funnel.
-""")
-
-# ------------------------------------------------------------
-# D. SUNBURST CHART
-# ------------------------------------------------------------
-
-st.subheader("D. Regional and Product Contribution")
-
-st.markdown("""
-The sunburst chart displays hierarchical business information.
-It connects regional sales with individual product contributions.
-
-The larger the segment, the greater its contribution to sales.
-""")
-
-sunburst_data = (
-    filtered_df.groupby(["Region", "Product Name"])["Sales"]
-    .sum()
-    .reset_index()
-)
-
-fig = px.sunburst(
-    sunburst_data,
-    path=["Region", "Product Name"],
-    values="Sales",
-    title="Sales Contribution by Region and Product",
-    color="Sales",
-    color_continuous_scale="Blues"
-)
-
-fig.update_layout(height=550)
-st.plotly_chart(fig, use_container_width=True)
-
-st.markdown("""
-**Business interpretation:** This chart reveals which products
-contribute most within each region. It helps identify regional
-product strengths and potential opportunities for distribution.
-""")
-
-# ------------------------------------------------------------
-# E. COMBINATION CHART
-# ------------------------------------------------------------
-
-st.subheader("E. Sales and Profit Combination Chart")
-
-st.markdown("""
-A combination chart compares sales and gross profit over time.
-It is particularly useful when management wants to evaluate
-whether revenue growth is accompanied by profit growth.
-""")
-
-combo_data = (
-    filtered_df.groupby(
-        filtered_df["Order Date"].dt.to_period("M")
+    data["Order Date"] = pd.to_datetime(
+        data["Order Date"], dayfirst=True, errors="coerce"
     )
-    .agg(
-        Sales=("Sales", "sum"),
-        Profit=("Gross Profit", "sum")
+
+    if "Ship Date" in data.columns:
+        data["Ship Date"] = pd.to_datetime(
+            data["Ship Date"], dayfirst=True, errors="coerce"
+        )
+
+    for col in ["Sales", "Units", "Gross Profit", "Cost"]:
+        data[col] = pd.to_numeric(data[col], errors="coerce")
+
+    return data
+
+
+file_name = "Nassau Candy Distributor(1).csv"
+
+uploaded_file = st.sidebar.file_uploader(
+    "Upload your CSV dataset",
+    type=["csv"]
+)
+
+if uploaded_file is not None:
+    df = load_csv(uploaded_file)
+elif Path(file_name).exists():
+    df = load_csv(file_name)
+else:
+    st.error(
+        f"Please upload {file_name} or place it beside app.py."
     )
-    .reset_index()
-)
+    st.stop()
 
-combo_data["Month"] = (
-    combo_data["Order Date"].dt.to_timestamp()
-)
+# --------------------------------------------------
+# 3. DATA CLEANING
+# --------------------------------------------------
 
-fig = go.Figure()
-
-fig.add_trace(go.Bar(
-    x=combo_data["Month"],
-    y=combo_data["Sales"],
-    name="Sales"
-))
-
-fig.add_trace(go.Scatter(
-    x=combo_data["Month"],
-    y=combo_data["Profit"],
-    name="Gross Profit",
-    mode="lines+markers",
-    yaxis="y2"
-))
-
-fig.update_layout(
-    title="Monthly Sales and Profit Combination",
-    xaxis_title="Month",
-    yaxis=dict(title="Sales ($)"),
-    yaxis2=dict(
-        title="Gross Profit ($)",
-        overlaying="y",
-        side="right"
-    ),
-    height=480,
-    template="plotly_white"
-)
-
-st.plotly_chart(fig, use_container_width=True)
-
-st.markdown("""
-**Business interpretation:** Monthly sales are represented by bars,
-while gross profit is represented by a line. Comparing both series
-helps identify months when sales and profitability move differently.
-""")
-
-# ------------------------------------------------------------
-# F. MONTHLY SALES HEATMAP
-# ------------------------------------------------------------
-
-st.subheader("F. Monthly Sales Intensity Heatmap")
-
-st.markdown("""
-A heatmap uses colour intensity to represent the magnitude of sales.
-This visualization helps identify stronger and weaker months across
-different years.
-""")
-
-heatmap_data = filtered_df.copy()
-
-heatmap_data["Year"] = (
-    heatmap_data["Order Date"].dt.year
-)
-
-heatmap_data["Month Number"] = (
-    heatmap_data["Order Date"].dt.month
-)
-
-heatmap = heatmap_data.pivot_table(
-    index="Year",
-    columns="Month Number",
-    values="Sales",
-    aggfunc="sum",
-    fill_value=0
-)
-
-month_labels = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+required_columns = [
+    "Order ID", "Order Date", "Customer ID", "Region",
+    "Division", "Product Name", "Sales", "Units",
+    "Gross Profit", "Cost"
 ]
 
-fig = px.imshow(
-    heatmap,
-    labels={
-        "x": "Month",
-        "y": "Year",
-        "color": "Sales ($)"
-    },
-    x=month_labels[:len(heatmap.columns)],
-    aspect="auto",
-    color_continuous_scale="Blues",
-    title="Yearly and Monthly Sales Heatmap"
-)
+missing = [c for c in required_columns if c not in df.columns]
 
-fig.update_layout(height=380)
-st.plotly_chart(fig, use_container_width=True)
+if missing:
+    st.error("Missing columns: " + ", ".join(missing))
+    st.stop()
 
-st.markdown("""
-**Business interpretation:** Darker cells represent months with
-higher sales, while lighter cells represent lower sales. The heatmap
-supports the identification of seasonal patterns and changes in
-monthly revenue across years.
-""")
+df = df.dropna(subset=["Order Date", "Sales"]).copy()
 
-# ------------------------------------------------------------
-# G. CUSTOMER SEGMENTATION
-# ------------------------------------------------------------
+for col in ["Region", "Division", "Product Name", "Customer ID"]:
+    df[col] = df[col].fillna("Unknown").astype(str)
 
-st.subheader("G. Customer Value Segmentation")
+df["Year"] = df["Order Date"].dt.year
+df["Month"] = df["Order Date"].dt.month
+df["YearMonth"] = df["Order Date"].dt.to_period("M").astype(str)
+df["Quarter"] = df["Order Date"].dt.to_period("Q").astype(str)
 
-st.markdown("""
-Customer segmentation helps classify customers based on their
-revenue contribution and order activity.
-
-The scatter plot compares customer spending with purchasing
-frequency. Bubble size represents gross profit contribution.
-""")
-
-customer_segment = (
-    filtered_df.groupby("Customer ID")
-    .agg(
-        Revenue=("Sales", "sum"),
-        Orders=("Order ID", "nunique"),
-        Profit=("Gross Profit", "sum")
-    )
-    .reset_index()
-)
-
-fig = px.scatter(
-    customer_segment,
-    x="Orders",
-    y="Revenue",
-    size="Profit",
-    hover_name="Customer ID",
-    color="Revenue",
-    color_continuous_scale="Viridis",
-    title="Customer Revenue and Order Frequency",
-    size_max=45
-)
-
-fig.update_layout(
-    xaxis_title="Number of Orders",
-    yaxis_title="Customer Revenue ($)",
-    height=480,
-    template="plotly_white"
-)
-
-st.plotly_chart(fig, use_container_width=True)
-
-st.markdown("""
-**Business interpretation:** Customers with higher revenue and
-more orders may represent important business relationships.
-Customers with fewer orders but high revenue may also deserve
-attention because of their monetary contribution.
-
-This chart is descriptive segmentation rather than a formal
-machine-learning classification.
-""")
-
-# ------------------------------------------------------------
-# H. REGIONAL PROFITABILITY COMPARISON
-# ------------------------------------------------------------
-
-st.subheader("H. Regional Profitability Comparison")
-
-st.markdown("""
-This chart compares gross profit margin across regions.
-It complements the regional revenue chart by highlighting
-differences in profitability rather than sales volume alone.
-""")
-
-regional_profit = (
-    filtered_df.groupby("Region")
-    .agg(
-        Sales=("Sales", "sum"),
-        Profit=("Gross Profit", "sum")
-    )
-    .reset_index()
-)
-
-regional_profit["Margin"] = np.where(
-    regional_profit["Sales"] != 0,
-    regional_profit["Profit"] /
-    regional_profit["Sales"] * 100,
+df["Margin"] = np.where(
+    df["Sales"] != 0,
+    df["Gross Profit"] / df["Sales"] * 100,
     0
 )
 
-fig = px.bar(
-    regional_profit,
-    x="Region",
-    y="Margin",
-    color="Margin",
-    text_auto=".2f",
-    title="Gross Profit Margin by Region",
-    color_continuous_scale="Viridis"
+# --------------------------------------------------
+# 4. SIDEBAR FILTERS
+# --------------------------------------------------
+
+st.sidebar.header("Dashboard Filters")
+
+regions = sorted(df["Region"].unique())
+divisions = sorted(df["Division"].unique())
+products = sorted(df["Product Name"].unique())
+
+selected_regions = st.sidebar.multiselect(
+    "Select Region", regions, default=regions
+)
+
+selected_divisions = st.sidebar.multiselect(
+    "Select Division", divisions, default=divisions
+)
+
+selected_products = st.sidebar.multiselect(
+    "Select Product", products, default=products
+)
+
+date_min = df["Order Date"].min().date()
+date_max = df["Order Date"].max().date()
+
+date_range = st.sidebar.date_input(
+    "Select Order Date Range",
+    value=(date_min, date_max),
+    min_value=date_min,
+    max_value=date_max
+)
+
+filtered = df[
+    df["Region"].isin(selected_regions)
+    & df["Division"].isin(selected_divisions)
+    & df["Product Name"].isin(selected_products)
+].copy()
+
+if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
+    filtered = filtered[
+        filtered["Order Date"].dt.date.between(
+            date_range[0], date_range[1]
+        )
+    ]
+
+if filtered.empty:
+    st.warning("No records found for the selected filters.")
+    st.stop()
+
+# --------------------------------------------------
+# 5. KPI CALCULATIONS
+# --------------------------------------------------
+
+sales = filtered["Sales"].sum()
+profit = filtered["Gross Profit"].sum()
+cost = filtered["Cost"].sum()
+units = filtered["Units"].sum()
+
+orders = filtered["Order ID"].nunique()
+customers = filtered["Customer ID"].nunique()
+
+margin = profit / sales * 100 if sales else 0
+average_order_value = sales / orders if orders else 0
+
+# --------------------------------------------------
+# 6. CHART FUNCTION
+# --------------------------------------------------
+
+def show_chart(fig, height=400):
+    fig.update_layout(
+        height=height,
+        template="plotly_white",
+        margin=dict(l=25, r=25, t=65, b=35)
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
+# --------------------------------------------------
+# 7. EXECUTIVE OVERVIEW
+# --------------------------------------------------
+
+st.header("1. Executive Overview")
+
+c1, c2, c3, c4 = st.columns(4)
+
+c1.metric("Total Sales", f"${sales:,.2f}")
+c2.metric("Gross Profit", f"${profit:,.2f}")
+c3.metric("Total Orders", f"{orders:,}")
+c4.metric("Units Sold", f"{units:,.0f}")
+
+c1, c2, c3, c4 = st.columns(4)
+
+c1.metric("Unique Customers", f"{customers:,}")
+c2.metric("Profit Margin", f"{margin:.2f}%")
+c3.metric("Average Order Value", f"${average_order_value:,.2f}")
+c4.metric("Total Cost", f"${cost:,.2f}")
+
+# --------------------------------------------------
+# 8. SALES TREND ANALYSIS
+# --------------------------------------------------
+
+st.header("2. Sales Trend Analysis")
+
+monthly = filtered.groupby("YearMonth", as_index=False).agg(
+    Sales=("Sales", "sum"),
+    Profit=("Gross Profit", "sum"),
+    Units=("Units", "sum")
+)
+
+monthly["MonthDate"] = pd.to_datetime(monthly["YearMonth"] + "-01")
+
+c1, c2 = st.columns(2)
+
+with c1:
+    show_chart(
+        px.line(
+            monthly, x="MonthDate", y="Sales",
+            markers=True, title="Monthly Sales Trend"
+        )
+    )
+
+with c2:
+    show_chart(
+        px.area(
+            monthly, x="MonthDate", y="Sales",
+            title="Monthly Sales Area Chart"
+        )
+    )
+
+fig = go.Figure()
+
+fig.add_bar(
+    x=monthly["MonthDate"],
+    y=monthly["Sales"],
+    name="Sales"
+)
+
+fig.add_scatter(
+    x=monthly["MonthDate"],
+    y=monthly["Profit"],
+    name="Gross Profit",
+    mode="lines+markers",
+    yaxis="y2"
 )
 
 fig.update_layout(
-    yaxis_title="Gross Profit Margin (%)",
-    height=420,
-    template="plotly_white"
+    title="Sales and Gross Profit Comparison",
+    yaxis=dict(title="Sales"),
+    yaxis2=dict(title="Gross Profit", overlaying="y", side="right")
 )
 
-st.plotly_chart(fig, use_container_width=True)
+show_chart(fig)
 
-st.markdown("""
-**Business interpretation:** A region with high revenue does not
-necessarily have the highest profit margin. Comparing margins
-can help identify differences in regional financial efficiency.
-""")
+quarterly = filtered.groupby("Quarter", as_index=False).agg(
+    Sales=("Sales", "sum"),
+    Profit=("Gross Profit", "sum")
+)
 
-# ------------------------------------------------------------
-# I. SALES AND UNITS RELATIONSHIP
-# ------------------------------------------------------------
+show_chart(
+    px.bar(
+        quarterly,
+        x="Quarter",
+        y=["Sales", "Profit"],
+        barmode="group",
+        title="Quarterly Sales and Profit"
+    )
+)
 
-st.subheader("I. Sales Volume and Revenue Relationship")
+# --------------------------------------------------
+# 9. REGIONAL PERFORMANCE
+# --------------------------------------------------
 
-st.markdown("""
-This bubble chart compares units sold with sales revenue at
-the product level. It helps distinguish high-volume products
-from products generating greater revenue per unit.
-""")
+st.header("3. Regional Performance")
 
-fig = px.scatter(
-    product,
-    x="Units",
-    y="Sales",
-    size="Profit",
-    color="Product Name",
-    hover_name="Product Name",
-    title="Product Sales Volume vs Revenue",
-    size_max=50
+regional = filtered.groupby("Region", as_index=False).agg(
+    Sales=("Sales", "sum"),
+    Profit=("Gross Profit", "sum"),
+    Orders=("Order ID", "nunique"),
+    Units=("Units", "sum")
+)
+
+regional["Margin"] = np.where(
+    regional["Sales"] != 0,
+    regional["Profit"] / regional["Sales"] * 100,
+    0
+)
+
+c1, c2 = st.columns(2)
+
+with c1:
+    show_chart(
+        px.bar(
+            regional.sort_values("Sales"),
+            x="Sales", y="Region",
+            orientation="h",
+            title="Sales by Region"
+        )
+    )
+
+with c2:
+    show_chart(
+        px.pie(
+            regional,
+            names="Region",
+            values="Sales",
+            hole=0.5,
+            title="Regional Sales Contribution"
+        )
+    )
+
+c1, c2 = st.columns(2)
+
+with c1:
+    show_chart(
+        px.bar(
+            regional,
+            x="Region",
+            y=["Sales", "Profit"],
+            barmode="group",
+            title="Regional Sales vs Profit"
+        )
+    )
+
+with c2:
+    show_chart(
+        px.bar(
+            regional,
+            x="Region",
+            y="Margin",
+            title="Profit Margin by Region"
+        )
+    )
+
+show_chart(
+    px.treemap(
+        regional,
+        path=["Region"],
+        values="Sales",
+        color="Profit",
+        title="Regional Revenue Treemap"
+    )
+)
+
+# --------------------------------------------------
+# 10. PRODUCT AND DIVISION ANALYSIS
+# --------------------------------------------------
+
+st.header("4. Product and Division Analysis")
+
+product = filtered.groupby("Product Name", as_index=False).agg(
+    Sales=("Sales", "sum"),
+    Profit=("Gross Profit", "sum"),
+    Units=("Units", "sum"),
+    Cost=("Cost", "sum")
+).sort_values("Sales", ascending=False)
+
+c1, c2 = st.columns(2)
+
+with c1:
+    show_chart(
+        px.bar(
+            product.head(10).sort_values("Sales"),
+            x="Sales",
+            y="Product Name",
+            orientation="h",
+            title="Top 10 Products by Sales"
+        ),
+        450
+    )
+
+with c2:
+    show_chart(
+        px.bar(
+            product.nlargest(10, "Profit").sort_values("Profit"),
+            x="Profit",
+            y="Product Name",
+            orientation="h",
+            title="Top 10 Products by Profit"
+        ),
+        450
+    )
+
+show_chart(
+    px.treemap(
+        product,
+        path=["Product Name"],
+        values="Sales",
+        color="Profit",
+        title="Product Revenue Treemap"
+    ),
+    460
+)
+
+show_chart(
+    px.funnel(
+        product.head(10),
+        x="Sales",
+        y="Product Name",
+        title="Top Product Revenue Ranking"
+    ),
+    440
+)
+
+division = filtered.groupby("Division", as_index=False).agg(
+    Sales=("Sales", "sum"),
+    Profit=("Gross Profit", "sum"),
+    Units=("Units", "sum")
+)
+
+c1, c2 = st.columns(2)
+
+with c1:
+    show_chart(
+        px.pie(
+            division,
+            names="Division",
+            values="Sales",
+            hole=0.5,
+            title="Division Sales Contribution"
+        )
+    )
+
+with c2:
+    show_chart(
+        px.bar(
+            division,
+            x="Division",
+            y=["Sales", "Profit"],
+            barmode="group",
+            title="Division Sales and Profit"
+        )
+    )
+
+hierarchy = filtered.groupby(
+    ["Region", "Division", "Product Name"],
+    as_index=False
+)["Sales"].sum()
+
+show_chart(
+    px.sunburst(
+        hierarchy,
+        path=["Region", "Division", "Product Name"],
+        values="Sales",
+        title="Region, Division and Product Analysis"
+    ),
+    540
+)
+
+# --------------------------------------------------
+# 11. CUSTOMER ANALYSIS
+# --------------------------------------------------
+
+st.header("5. Customer Analytics")
+
+customer = filtered.groupby("Customer ID", as_index=False).agg(
+    Sales=("Sales", "sum"),
+    Profit=("Gross Profit", "sum"),
+    Orders=("Order ID", "nunique")
+)
+
+c1, c2 = st.columns(2)
+
+with c1:
+    show_chart(
+        px.bar(
+            customer.nlargest(10, "Sales").sort_values("Sales"),
+            x="Sales",
+            y="Customer ID",
+            orientation="h",
+            title="Top 10 Customers by Revenue"
+        )
+    )
+
+with c2:
+    show_chart(
+        px.scatter(
+            customer,
+            x="Orders",
+            y="Sales",
+            size="Profit",
+            color="Sales",
+            hover_name="Customer ID",
+            title="Customer Orders vs Revenue"
+        )
+    )
+
+show_chart(
+    px.histogram(
+        customer,
+        x="Sales",
+        nbins=25,
+        title="Customer Revenue Distribution"
+    )
+)
+
+# --------------------------------------------------
+# 12. FINANCIAL ANALYSIS
+# --------------------------------------------------
+
+st.header("6. Financial Performance")
+
+c1, c2 = st.columns(2)
+
+with c1:
+    fig = go.Figure(
+        go.Indicator(
+            mode="gauge+number",
+            value=margin,
+            number={"suffix": "%"},
+            title={"text": "Gross Profit Margin"},
+            gauge={"axis": {"range": [0, 100]}}
+        )
+    )
+    show_chart(fig, 350)
+
+with c2:
+    fig = go.Figure(
+        go.Waterfall(
+            measure=["relative", "relative", "total"],
+            x=["Sales", "Cost", "Reported Gross Profit"],
+            y=[sales, -cost, profit]
+        )
+    )
+    fig.update_layout(title="Sales, Cost and Profit Waterfall")
+    show_chart(fig, 350)
+
+show_chart(
+    px.scatter(
+        filtered,
+        x="Sales",
+        y="Gross Profit",
+        color="Division",
+        hover_data=["Product Name", "Region"],
+        title="Sales vs Gross Profit"
+    )
+)
+
+show_chart(
+    px.box(
+        filtered,
+        x="Division",
+        y="Margin",
+        color="Division",
+        title="Profit Margin Distribution"
+    )
+)
+
+show_chart(
+    px.violin(
+        filtered,
+        x="Region",
+        y="Sales",
+        color="Region",
+        box=True,
+        title="Sales Distribution by Region"
+    )
+)
+
+# --------------------------------------------------
+# 13. STATISTICAL ANALYSIS
+# --------------------------------------------------
+
+st.header("7. Statistical Analysis")
+
+c1, c2 = st.columns(2)
+
+with c1:
+    show_chart(
+        px.histogram(
+            filtered,
+            x="Sales",
+            nbins=35,
+            title="Sales Distribution Histogram"
+        )
+    )
+
+with c2:
+    show_chart(
+        px.box(
+            filtered,
+            x="Region",
+            y="Sales",
+            color="Region",
+            title="Sales Spread by Region"
+        )
+    )
+
+correlation = filtered[
+    ["Sales", "Units", "Gross Profit", "Cost"]
+].corr()
+
+show_chart(
+    px.imshow(
+        correlation,
+        text_auto=".2f",
+        zmin=-1,
+        zmax=1,
+        title="Correlation Matrix"
+    )
+)
+
+# --------------------------------------------------
+# 14. SEASONALITY HEATMAP
+# --------------------------------------------------
+
+st.header("8. Sales Seasonality Analysis")
+
+heatmap = filtered.pivot_table(
+    index="Year",
+    columns="Month",
+    values="Sales",
+    aggfunc="sum",
+    fill_value=0
+).reindex(columns=range(1, 13), fill_value=0)
+
+show_chart(
+    px.imshow(
+        heatmap,
+        aspect="auto",
+        title="Monthly Sales Heatmap"
+    ),
+    360
+)
+
+# --------------------------------------------------
+# 15. PARETO ANALYSIS
+# --------------------------------------------------
+
+st.header("9. Pareto Analysis")
+
+pareto = product.sort_values("Sales", ascending=False).copy()
+
+pareto["Cumulative Share"] = (
+    pareto["Sales"].cumsum() / pareto["Sales"].sum()
+) * 100
+
+fig = make_subplots(specs=[[{"secondary_y": True}]])
+
+fig.add_bar(
+    x=pareto["Product Name"],
+    y=pareto["Sales"],
+    name="Sales"
+)
+
+fig.add_scatter(
+    x=pareto["Product Name"],
+    y=pareto["Cumulative Share"],
+    name="Cumulative Sales Share",
+    mode="lines+markers",
+    secondary_y=True
 )
 
 fig.update_layout(
-    xaxis_title="Units Sold",
-    yaxis_title="Revenue ($)",
-    height=480,
-    template="plotly_white"
+    title="Product Revenue Pareto Chart",
+    xaxis_tickangle=-45
 )
 
-st.plotly_chart(fig, use_container_width=True)
+show_chart(fig, 450)
 
-st.markdown("""
-**Business interpretation:** Products with high unit sales and
-high revenue are important contributors to business activity.
-Products with high unit sales but comparatively lower revenue
-may have different pricing characteristics.
+# --------------------------------------------------
+# 16. GEOGRAPHICAL ANALYSIS
+# --------------------------------------------------
+
+st.header("10. Geographical Sales Analysis")
+
+if "State/Province" in filtered.columns:
+
+    state = filtered.groupby(
+        "State/Province", as_index=False
+    )["Sales"].sum().nlargest(12, "Sales")
+
+    show_chart(
+        px.bar(
+            state.sort_values("Sales"),
+            x="Sales",
+            y="State/Province",
+            orientation="h",
+            title="Top 12 States / Provinces"
+        ),
+        450
+    )
+
+if "City" in filtered.columns:
+
+    city = filtered.groupby(
+        "City", as_index=False
+    )["Sales"].sum().nlargest(12, "Sales")
+
+    show_chart(
+        px.bar(
+            city.sort_values("Sales"),
+            x="Sales",
+            y="City",
+            orientation="h",
+            title="Top 12 Cities by Sales"
+        ),
+        450
+    )
+
+# --------------------------------------------------
+# 17. SHIPPING ANALYSIS
+# --------------------------------------------------
+
+st.header("11. Shipping and Order Fulfilment")
+
+if "Ship Mode" in filtered.columns:
+
+    shipping = filtered.groupby(
+        "Ship Mode", as_index=False
+    ).agg(
+        Orders=("Order ID", "nunique"),
+        Sales=("Sales", "sum")
+    )
+
+    c1, c2 = st.columns(2)
+
+    with c1:
+        show_chart(
+            px.pie(
+                shipping,
+                names="Ship Mode",
+                values="Orders",
+                hole=0.5,
+                title="Orders by Shipping Mode"
+            )
+        )
+
+    with c2:
+        show_chart(
+            px.bar(
+                shipping,
+                x="Ship Mode",
+                y="Sales",
+                title="Sales by Shipping Mode"
+            )
+        )
+
+if "Ship Date" in filtered.columns:
+
+    shipping_days = filtered.dropna(
+        subset=["Ship Date"]
+    ).copy()
+
+    shipping_days["Shipping Days"] = (
+        shipping_days["Ship Date"]
+        - shipping_days["Order Date"]
+    ).dt.days
+
+    shipping_days = shipping_days[
+        shipping_days["Shipping Days"] >= 0
+    ]
+
+    if not shipping_days.empty:
+        show_chart(
+            px.box(
+                shipping_days,
+                x="Ship Mode",
+                y="Shipping Days",
+                color="Ship Mode",
+                title="Order-to-Ship Time"
+            )
+        )
+
+# --------------------------------------------------
+# 18. AUTOMATED BUSINESS INSIGHTS
+# --------------------------------------------------
+
+st.header("12. Automated Business Summary")
+
+best_region = regional.loc[
+    regional["Sales"].idxmax(), "Region"
+]
+
+best_product = product.iloc[0]["Product Name"]
+
+best_division = division.loc[
+    division["Sales"].idxmax(), "Division"
+]
+
+best_customer = customer.loc[
+    customer["Sales"].idxmax(), "Customer ID"
+]
+
+st.markdown(f"""
+### Key Business Findings
+
+- **Total Sales:** ${sales:,.2f}
+- **Gross Profit:** ${profit:,.2f}
+- **Profit Margin:** {margin:.2f}%
+- **Leading Region:** {best_region}
+- **Leading Product:** {best_product}
+- **Leading Division:** {best_division}
+- **Top Customer:** {best_customer}
+- **Total Orders:** {orders:,}
+- **Unique Customers:** {customers:,}
+
+### Management Interpretation
+
+Compare sales, profit and margin before prioritising a product or region.
+Monthly trends can support sales planning, while product and customer
+rankings can help identify important revenue contributors.
 """)
 
-# ============================================================
-# END OF ADVANCED VISUALIZATIONS
-# ============================================================
+# --------------------------------------------------
+# 19. DATA TABLE AND DOWNLOAD
+# --------------------------------------------------
+
+st.header("13. Data Quality and Transaction Details")
+
+a, b, c = st.columns(3)
+
+a.metric("Total Dataset Rows", f"{len(df):,}")
+b.metric("Filtered Rows", f"{len(filtered):,}")
+c.metric(
+    "Missing Values",
+    f"{int(filtered.isna().sum().sum()):,}"
+)
+
+st.dataframe(filtered.head(100), use_container_width=True)
+
+st.download_button(
+    label="Download Filtered Dataset",
+    data=filtered.to_csv(index=False).encode("utf-8"),
+    file_name="Nassau_Candy_Filtered_Data.csv",
+    mime="text/csv"
+)
+
+st.divider()
+
+st.caption(
+    "Nassau Candy Business Intelligence Dashboard | "
+    "Python | Streamlit | Pandas | NumPy | Plotly"
+)
+
