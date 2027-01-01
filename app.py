@@ -4,7 +4,7 @@ import numpy as np
 from pathlib import Path
 import plotly.express as px
 import plotly.graph_objects as go
-
+from plotly.subplots import make_subplots
 from style import apply_custom_style
 
 # PAGE CONFIGURATION
