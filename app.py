@@ -1,25 +1,22 @@
-
 import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-from pathlib import 
+
 from style import apply_custom_style
 
-# --------------------------------------------------
-# 1. PAGE CONFIGURATION
-# --------------------------------------------------
-
+# PAGE CONFIGURATION
 st.set_page_config(
-    page_title="Nassau Candy BI Dashboard",
+    page_title="Nassau Candy Business Dashboard",
     page_icon="🍬",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
 # APPLY CUSTOM DESIGN
 apply_custom_style()
+
 st.title("🍬 Nassau Candy Distributor")
 st.subheader("Sales, Profitability & Business Intelligence Dashboard")
 
