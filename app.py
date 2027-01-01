@@ -3,7 +3,15 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import os
 
+file_path = "Nassau Candy Distributor.csv"
+
+if os.path.exists(file_path):
+    df = pd.read_csv(file_path)
+else:
+    st.error("Dataset not found. Please check the CSV filename and location.")
+    st.stop()
 # =========================================================
 # 1. PAGE CONFIGURATION
 # =========================================================
