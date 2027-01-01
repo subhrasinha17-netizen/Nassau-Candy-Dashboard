@@ -5,7 +5,8 @@ import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from pathlib import Path
+from pathlib import 
+from style import apply_custom_style
 
 # --------------------------------------------------
 # 1. PAGE CONFIGURATION
