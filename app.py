@@ -49,7 +49,7 @@ def load_csv(source):
     return data
 
 
-file_name = "Nassau Candy Distributor(1).csv"
+file_name = "Nassau Candy Distributor.csv"
 
 uploaded_file = st.sidebar.file_uploader(
     "Upload your CSV dataset",
