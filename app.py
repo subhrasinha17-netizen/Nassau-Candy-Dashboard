@@ -831,4 +831,3 @@ st.caption(
     "Nassau Candy Business Intelligence Dashboard | "
     "Python | Streamlit | Pandas | NumPy | Plotly"
 )
-display_explanation("Strategic Recommendations")
