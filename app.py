@@ -200,7 +200,7 @@ c1.metric("Unique Customers", f"{customers:,}")
 c2.metric("Profit Margin", f"{margin:.2f}%")
 c3.metric("Average Order Value", f"${average_order_value:,.2f}")
 c4.metric("Total Cost", f"${cost:,.2f}")
-
+display_explanation("Executive Overview")
 # --------------------------------------------------
 # 8. SALES TREND ANALYSIS
 # --------------------------------------------------
@@ -271,7 +271,7 @@ show_chart(
         title="Quarterly Sales and Profit"
     )
 )
-
+display_explanation("Sales Trend Analysis")
 # --------------------------------------------------
 # 9. REGIONAL PERFORMANCE
 # --------------------------------------------------
@@ -346,7 +346,7 @@ show_chart(
         title="Regional Revenue Treemap"
     )
 )
-
+display_explanation("Regional Performance")
 # --------------------------------------------------
 # 10. PRODUCT AND DIVISION ANALYSIS
 # --------------------------------------------------
@@ -451,7 +451,7 @@ show_chart(
     ),
     540
 )
-
+display_explanation("Product and Division Analysis")
 # --------------------------------------------------
 # 11. CUSTOMER ANALYSIS
 # --------------------------------------------------
@@ -498,7 +498,7 @@ show_chart(
         title="Customer Revenue Distribution"
     )
 )
-
+display_explanation("Customer Analytics")
 # --------------------------------------------------
 # 12. FINANCIAL ANALYSIS
 # --------------------------------------------------
@@ -561,7 +561,7 @@ show_chart(
         title="Sales Distribution by Region"
     )
 )
-
+display_explanation("Financial Performance")
 # --------------------------------------------------
 # 13. STATISTICAL ANALYSIS
 # --------------------------------------------------
@@ -604,7 +604,7 @@ show_chart(
         title="Correlation Matrix"
     )
 )
-
+display_explanation("Financial Performance")
 # --------------------------------------------------
 # 14. SEASONALITY HEATMAP
 # --------------------------------------------------
@@ -627,7 +627,7 @@ show_chart(
     ),
     360
 )
-
+display_explanation("Seasonality Analysis")
 # --------------------------------------------------
 # 15. PARETO ANALYSIS
 # --------------------------------------------------
@@ -662,7 +662,7 @@ fig.update_layout(
 )
 
 show_chart(fig, 450)
-
+display_explanation("Pareto Analysis")
 # --------------------------------------------------
 # 16. GEOGRAPHICAL ANALYSIS
 # --------------------------------------------------
@@ -837,4 +837,4 @@ st.caption(
     "Nassau Candy Business Intelligence Dashboard | "
     "Python | Streamlit | Pandas | NumPy | Plotly"
 )
-
+display_explanation("Strategic Recommendations")
