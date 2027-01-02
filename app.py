@@ -21,7 +21,6 @@ apply_custom_style()
 # DASHBOARD TITLE
 st.title("Factory Reallocation & Shipping Optimization Recommendation System")
 
-st.subheader("Nassau Candy Distributor")
 
 st.caption(
     "An Interactive Business Intelligence System for Factory Allocation, "
