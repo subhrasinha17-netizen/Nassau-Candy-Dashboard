@@ -8,7 +8,7 @@ from plotly.subplots import make_subplots
 from style import apply_custom_style
 
 # PAGE CONFIGURATION
-st.set_page_config(
+st.set_page_config("Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor")
     page_title="Factory Reallocation & Shipping Optimization",
     page_icon="🏭",
     layout="wide",
@@ -19,7 +19,7 @@ st.set_page_config(
 apply_custom_style()
 
 # DASHBOARD TITLE
-st.title("Factory Reallocation & Shipping Optimization Recommendation System")
+st.title("🏭 Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor")
 
 
 st.caption(
