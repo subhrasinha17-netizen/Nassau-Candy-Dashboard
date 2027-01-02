@@ -9,8 +9,8 @@ from style import apply_custom_style
 
 # PAGE CONFIGURATION
 st.set_page_config(
-    page_title="Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor",
-    page_icon="🍬",
+    page_title="Factory Reallocation & Shipping Optimization",
+    page_icon="🏭",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -18,13 +18,15 @@ st.set_page_config(
 # APPLY CUSTOM DESIGN
 apply_custom_style()
 
-st.title("🍬 Nassau Candy Distributor")
-st.subheader("Sales, Profitability & Business Intelligence Dashboard")
+# DASHBOARD TITLE
+st.title("Factory Reallocation & Shipping Optimization Recommendation System")
 
-st.markdown("""
-Explore sales performance, product contribution, customer behaviour,
-regional patterns and financial outcomes using interactive charts.
-""")
+st.subheader("Nassau Candy Distributor")
+
+st.caption(
+    "An Interactive Business Intelligence System for Factory Allocation, "
+    "Regional Distribution and Shipping Optimization"
+)
 
 # --------------------------------------------------
 # 2. LOAD DATASET
