@@ -9,7 +9,7 @@ from style import apply_custom_style
 
 # PAGE CONFIGURATION
 st.set_page_config(
-    page_title="Nassau Candy Business Dashboard",
+    page_title="Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor",
     page_icon="🍬",
     layout="wide",
     initial_sidebar_state="expanded"
