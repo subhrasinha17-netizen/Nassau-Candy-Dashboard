@@ -4,7 +4,7 @@ import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-
+from style import apply_custom_style
 # ------------------------------------------------
 # PAGE CONFIGURATION
 # ------------------------------------------------
@@ -15,7 +15,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
-
+apply_custom_style()
 st.markdown("""
 <style>
 .stApp {
