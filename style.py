@@ -1,217 +1,401 @@
 
 import streamlit as st
 
-
 def apply_custom_style():
 
     st.markdown("""
     <style>
 
-    /* MAIN BACKGROUND */
+    /* =================================
+       MAIN BACKGROUND
+    ================================= */
+
     .stApp {
-        background: linear-gradient(
-            135deg,
-            #07111f,
-            #101d32,
-            #172942
+        background:
+        radial-gradient(circle at top right,
+        #12395a 0%, transparent 35%),
+        linear-gradient(
+        135deg,
+        #050b18 0%,
+        #0b1930 50%,
+        #06101f 100%
         );
+
         color: #ffffff;
     }
 
-    /* MAIN CONTENT */
-    .block-container {
-        padding-top: 2rem;
-        padding-bottom: 3rem;
-        max-width: 1500px;
-    }
-
-    /* HEADINGS */
-    h1, h2, h3, h4 {
-        color: #ffffff !important;
-        font-weight: 800 !important;
-    }
-
-    /* GLOWING TITLE ANIMATION */
-    @keyframes titleGlow {
-        0% {
-            text-shadow: 0 0 5px #00c6ff;
-        }
-        50% {
-            text-shadow: 0 0 25px #00c6ff;
-        }
-        100% {
-            text-shadow: 0 0 5px #00c6ff;
-        }
-    }
+    /* =================================
+       MAIN HEADINGS
+    ================================= */
 
     h1 {
-        animation: titleGlow 3s infinite;
+        color: #00f5ff !important;
+        font-weight: 900 !important;
+        text-shadow:
+        0 0 5px #00f5ff,
+        0 0 15px #00c8ff,
+        0 0 30px #0077ff;
+
+        animation: neonGlow 2s infinite alternate;
     }
 
-    /* KPI CARDS */
-    div[data-testid="stMetric"] {
-        background: linear-gradient(
-            135deg,
-            #172b48,
-            #203c60
-        );
-        border: 1px solid rgba(0,198,255,0.35);
-        padding: 20px;
-        border-radius: 18px;
-        transition: all 0.35s ease;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
-    }
-
-    div[data-testid="stMetric"]:hover {
-        transform: translateY(-8px) scale(1.02);
-        box-shadow: 0 10px 30px rgba(0,198,255,0.3);
-    }
-
-    div[data-testid="stMetricValue"] {
+    h2 {
         color: #00e5ff !important;
-        font-size: 27px !important;
+        text-shadow: 0 0 10px #008cff;
         font-weight: 800 !important;
     }
 
-    div[data-testid="stMetricLabel"] {
-        color: #c8d9ed !important;
+    h3 {
+        color: #7df9ff !important;
+        font-weight: 700 !important;
     }
 
-    /* CHART CONTAINERS */
+    /* =================================
+       NEON TITLE ANIMATION
+    ================================= */
+
+    @keyframes neonGlow {
+
+        from {
+            text-shadow:
+            0 0 5px #00f5ff,
+            0 0 10px #00c8ff;
+        }
+
+        to {
+            text-shadow:
+            0 0 10px #00f5ff,
+            0 0 25px #00c8ff,
+            0 0 45px #0077ff;
+        }
+    }
+
+    /* =================================
+       KPI METRIC CARDS
+    ================================= */
+
+    [data-testid="stMetric"] {
+
+        background:
+        linear-gradient(
+        145deg,
+        #102943,
+        #0b1b31
+        );
+
+        border: 1px solid #00d9ff;
+
+        border-radius: 15px;
+
+        padding: 18px;
+
+        box-shadow:
+        0 0 8px rgba(0, 217, 255, 0.35),
+        inset 0 0 12px rgba(0, 217, 255, 0.08);
+
+        transition: all 0.3s ease;
+    }
+
+    [data-testid="stMetric"]:hover {
+
+        transform: translateY(-6px);
+
+        border-color: #00ffff;
+
+        box-shadow:
+        0 0 15px #00d9ff,
+        0 0 30px rgba(0, 217, 255, 0.35);
+    }
+
+    [data-testid="stMetricLabel"] {
+        color: #b7eaff !important;
+        font-weight: 600;
+    }
+
+    [data-testid="stMetricValue"] {
+        color: #00f5ff !important;
+
+        font-weight: 900 !important;
+
+        text-shadow:
+        0 0 8px #00d9ff;
+    }
+
+    /* =================================
+       SIDEBAR DESIGN
+    ================================= */
+
+    section[data-testid="stSidebar"] {
+
+        background:
+        linear-gradient(
+        180deg,
+        #071426,
+        #102b48,
+        #071426
+        );
+
+        border-right: 1px solid #00d9ff;
+    }
+
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3 {
+
+        color: #00f5ff !important;
+
+        text-shadow: 0 0 8px #00c8ff;
+    }
+
+    /* =================================
+       BUTTON DESIGN
+    ================================= */
+
+    .stButton > button,
+    .stDownloadButton > button {
+
+        background:
+        linear-gradient(
+        90deg,
+        #006b85,
+        #00bcd4
+        );
+
+        color: white !important;
+
+        border: 1px solid #00f5ff;
+
+        border-radius: 10px;
+
+        font-weight: 700;
+
+        padding: 9px 20px;
+
+        box-shadow:
+        0 0 8px rgba(0, 245, 255, 0.4);
+
+        transition: all 0.3s ease;
+    }
+
+    .stButton > button:hover,
+    .stDownloadButton > button:hover {
+
+        background:
+        linear-gradient(
+        90deg,
+        #00bcd4,
+        #0077ff
+        );
+
+        box-shadow:
+        0 0 15px #00f5ff,
+        0 0 25px #0077ff;
+
+        transform: scale(1.04);
+    }
+
+    /* =================================
+       TABS DESIGN
+    ================================= */
+
+    .stTabs [data-baseweb="tab-list"] {
+
+        gap: 12px;
+
+        background: #0b1930;
+
+        padding: 10px;
+
+        border-radius: 12px;
+
+        border: 1px solid #174b68;
+    }
+
+    .stTabs [data-baseweb="tab"] {
+
+        background: #102943;
+
+        color: #a9eaff;
+
+        border-radius: 8px;
+
+        font-weight: 700;
+    }
+
+    .stTabs [aria-selected="true"] {
+
+        background: #007f95 !important;
+
+        color: white !important;
+
+        box-shadow: 0 0 12px #00d9ff;
+    }
+
+    /* =================================
+       CHART CONTAINERS
+    ================================= */
+
     div[data-testid="stPlotlyChart"] {
-        background: rgba(21,42,68,0.8);
-        padding: 12px;
-        border-radius: 18px;
-        border: 1px solid rgba(0,198,255,0.2);
+
+        background:
+        linear-gradient(
+        145deg,
+        #0c1c32,
+        #102943
+        );
+
+        border: 1px solid #087f9c;
+
+        border-radius: 15px;
+
+        padding: 10px;
+
+        box-shadow:
+        0 0 10px rgba(0, 217, 255, 0.12);
+
         transition: all 0.3s ease;
     }
 
     div[data-testid="stPlotlyChart"]:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 25px rgba(0,198,255,0.18);
+
+        border-color: #00f5ff;
+
+        box-shadow:
+        0 0 15px rgba(0, 245, 255, 0.4);
     }
 
-    /* SIDEBAR */
-    section[data-testid="stSidebar"] {
-        background: linear-gradient(
-            180deg,
-            #09182b,
-            #142c49
-        );
-    }
+    /* =================================
+       INPUT BOXES
+    ================================= */
 
-    section[data-testid="stSidebar"] * {
-        color: #ffffff;
-    }
-
-    /* BUTTONS */
-    .stButton > button {
-        background: linear-gradient(
-            90deg,
-            #0072ff,
-            #00c6ff
-        );
-        color: white;
-        border: none;
-        border-radius: 12px;
-        padding: 10px 22px;
-        font-weight: 700;
-        transition: all 0.3s ease;
-    }
-
-    .stButton > button:hover {
-        transform: scale(1.05);
-        box-shadow: 0 5px 20px rgba(0,198,255,0.4);
-    }
-
-    /* INPUT BOXES */
+    .stSelectbox div[data-baseweb="select"] > div,
     .stTextInput input,
-    .stNumberInput input,
-    .stDateInput input {
-        background-color: #172b48;
-        color: white;
-        border-radius: 10px;
-        border: 1px solid #315477;
+    .stNumberInput input {
+
+        background: #102943 !important;
+
+        color: white !important;
+
+        border: 1px solid #00aacc !important;
+
+        border-radius: 8px !important;
     }
 
-    /* SELECT BOXES */
-    div[data-baseweb="select"] > div {
-        background-color: #172b48;
-        border-radius: 10px;
+    /* =================================
+       SLIDER
+    ================================= */
+
+    .stSlider [data-baseweb="slider"] {
+
+        accent-color: #00f5ff;
     }
 
-    /* TABS */
-    button[data-baseweb="tab"] {
-        color: #c8d9ed;
-        font-weight: 700;
-        transition: all 0.3s ease;
+    /* =================================
+       DATAFRAME
+    ================================= */
+
+    div[data-testid="stDataFrame"] {
+
+        border: 1px solid #00bcd4;
+
+        border-radius: 12px;
+
+        overflow: hidden;
+
+        box-shadow: 0 0 10px rgba(0, 217, 255, 0.15);
     }
 
-    button[data-baseweb="tab"]:hover {
+    /* =================================
+       EXPANDER
+    ================================= */
+
+    .streamlit-expanderHeader {
+
+        background: #102943;
+
         color: #00e5ff;
+
+        border: 1px solid #087f9c;
+
+        border-radius: 8px;
     }
 
-    button[data-baseweb="tab"][aria-selected="true"] {
-        color: #00e5ff !important;
-        border-bottom-color: #00e5ff !important;
+    /* =================================
+       DIVIDER
+    ================================= */
+
+    hr {
+
+        border: none;
+
+        height: 1px;
+
+        background:
+        linear-gradient(
+        90deg,
+        transparent,
+        #00f5ff,
+        #0077ff,
+        transparent
+        );
+
+        box-shadow: 0 0 8px #00d9ff;
     }
 
-    /* LIVE STATUS INDICATOR */
-    .live-indicator {
-        display: inline-flex;
-        align-items: center;
-        gap: 9px;
-        padding: 9px 16px;
-        background: rgba(0,220,150,0.12);
-        border: 1px solid #00dc96;
-        border-radius: 25px;
-        color: #00dc96;
+    /* =================================
+       ACTIVE STATUS INDICATOR
+    ================================= */
+
+    .active-status {
+
+        display: inline-block;
+
+        padding: 8px 15px;
+
+        background: #092b32;
+
+        color: #00ffb3;
+
+        border: 1px solid #00ffb3;
+
+        border-radius: 20px;
+
         font-weight: bold;
-        margin-bottom: 20px;
-    }
 
-    .live-dot {
-        height: 10px;
-        width: 10px;
-        background: #00dc96;
-        border-radius: 50%;
-        animation: pulse 1.3s infinite;
+        box-shadow: 0 0 10px rgba(0, 255, 179, 0.4);
+
+        animation: pulse 1.8s infinite;
     }
 
     @keyframes pulse {
+
         0% {
-            box-shadow: 0 0 0 0 rgba(0,220,150,0.7);
+            box-shadow: 0 0 5px #00ffb3;
         }
-        70% {
-            box-shadow: 0 0 0 10px rgba(0,220,150,0);
+
+        50% {
+            box-shadow: 0 0 18px #00ffb3;
         }
+
         100% {
-            box-shadow: 0 0 0 0 rgba(0,220,150,0);
+            box-shadow: 0 0 5px #00ffb3;
         }
     }
 
-    /* DIVIDERS */
-    hr {
-        border-color: rgba(0,198,255,0.25);
+    /* =================================
+       GENERAL TEXT
+    ================================= */
+
+    p, li, label {
+
+        color: #d7eaff;
     }
 
-    /* DATAFRAME AND TABLE */
-    div[data-testid="stTable"],
-    div[data-testid="stDataFrame"] {
-        border-radius: 12px;
-        overflow: hidden;
-    }
+    /* =================================
+       SMOOTH SCROLL
+    ================================= */
 
-    /* EXPANDERS */
-    details {
-        background: rgba(21,42,68,0.75);
-        border: 1px solid rgba(0,198,255,0.2);
-        border-radius: 12px;
-        padding: 8px;
-    }
-
-    /* SMOOTH PAGE APPEARANCE */
-    * {
+    html {
         scroll-behavior: smooth;
     }
 
@@ -219,8 +403,7 @@ def apply_custom_style():
     """, unsafe_allow_html=True)
 
     st.markdown("""
-    <div class="live-indicator">
-        <span class="live-dot"></span>
-        DASHBOARD ACTIVE | INTERACTIVE ANALYTICS
+    <div class="active-status">
+        ● DASHBOARD ACTIVE | INTERACTIVE ANALYTICS
     </div>
     """, unsafe_allow_html=True)
