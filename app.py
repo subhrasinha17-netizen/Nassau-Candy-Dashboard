@@ -6,7 +6,10 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from style import apply_custom_style
-
+from explanations import (
+    apply_explanation_style,
+    display_explanation
+)
 # PAGE CONFIGURATION
 st.set_page_config(
     page_title="Nassau Candy Business Dashboard",
@@ -17,6 +20,9 @@ st.set_page_config(
 
 # APPLY CUSTOM DESIGN
 apply_custom_style()
+
+# APPLY NEON EXPLANATION DESIGN
+apply_explanation_style()
 
 st.title("🍬 Nassau Candy Distributor")
 st.subheader("Sales, Profitability & Business Intelligence Dashboard")
