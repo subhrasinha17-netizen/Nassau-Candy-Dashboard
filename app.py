@@ -1,847 +1,876 @@
+
 import streamlit as st
 import pandas as pd
 import numpy as np
-from pathlib import Path
 import plotly.express as px
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
-from style import apply_custom_style
 
+# ------------------------------------------------
 # PAGE CONFIGURATION
+# ------------------------------------------------
+
 st.set_page_config(
-    page_title="Factory Reallocation & Shipping Optimization Recommendation System",
+    page_title="Nassau Candy Factory Optimization",
     page_icon="🏭",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
+st.markdown("""
+<style>
+.stApp {
+    background: linear-gradient(135deg, #071426, #10243b, #071426);
+    color: white;
+}
+h1, h2, h3 {
+    color: white !important;
+}
+[data-testid="stMetric"] {
+    background: linear-gradient(135deg, #142b45, #1b3b59);
+    border: 1px solid #2c6684;
+    padding: 14px;
+    border-radius: 12px;
+}
+[data-testid="stMetricValue"] {
+    color: #54d6e8 !important;
+}
+.stButton button {
+    background: #087e8b;
+    color: white;
+    border-radius: 8px;
+}
+</style>
+""", unsafe_allow_html=True)
 
-# APPLY CUSTOM DESIGN
-apply_custom_style()
+st.title("🏭 Factory Reallocation & Shipping Optimization Recommendation System")
+st.subheader("Nassau Candy Distributor")
+st.caption("Interactive Business Intelligence and Decision Support Dashboard")
 
-# DASHBOARD TITLE
-# ==========================================
-# DASHBOARD TITLE AND BRANDING
-# ==========================================
+# ------------------------------------------------
+# DATA PREPARATION
+# ------------------------------------------------
 
-st.title(
-    "🏭 Factory Reallocation & Shipping Optimization "
-    "Recommendation System for Nassau Candy Distributor"
-)
+REQUIRED_COLUMNS = [
+    "Order ID", "Order Date", "Ship Date", "Ship Mode",
+    "Customer ID", "Region", "Division", "Product Name",
+    "Sales", "Units", "Gross Profit", "Cost"
+]
 
-st.markdown(
-    """
-    **An Interactive Business Intelligence Dashboard**
+def prepare_data(data):
 
-    Data-Driven Factory Allocation, Regional Distribution,
-    Shipping Performance and Operational Optimization.
-    """
-)
-
-st.divider()
-
-# --------------------------------------------------
-# 2. LOAD DATASET
-# --------------------------------------------------
-
-@st.cache_data
-def load_csv(source):
-    data = pd.read_csv(source)
+    data = data.copy()
     data.columns = data.columns.astype(str).str.strip()
 
-    data["Order Date"] = pd.to_datetime(
-        data["Order Date"], dayfirst=True, errors="coerce"
-    )
+    missing = [
+        col for col in REQUIRED_COLUMNS
+        if col not in data.columns
+    ]
 
-    if "Ship Date" in data.columns:
-        data["Ship Date"] = pd.to_datetime(
-            data["Ship Date"], dayfirst=True, errors="coerce"
+    if missing:
+        raise ValueError(
+            "Missing columns: " + ", ".join(missing)
         )
 
     for col in ["Sales", "Units", "Gross Profit", "Cost"]:
-        data[col] = pd.to_numeric(data[col], errors="coerce")
+        data[col] = pd.to_numeric(
+            data[col], errors="coerce"
+        )
+
+    data["Order Date"] = pd.to_datetime(
+        data["Order Date"], errors="coerce", dayfirst=True
+    )
+
+    data["Ship Date"] = pd.to_datetime(
+        data["Ship Date"], errors="coerce", dayfirst=True
+    )
+
+    data["Lead Time (Days)"] = (
+        data["Ship Date"] - data["Order Date"]
+    ).dt.days
+
+    data["Profit Margin (%)"] = np.where(
+        data["Sales"] > 0,
+        data["Gross Profit"] / data["Sales"] * 100,
+        np.nan
+    )
+
+    data["Order Month"] = (
+        data["Order Date"].dt.to_period("M").astype(str)
+    )
 
     return data
 
 
-file_name = "Nassau Candy Distributor.csv"
+# ------------------------------------------------
+# DATA UPLOAD
+# ------------------------------------------------
 
-uploaded_file = st.sidebar.file_uploader(
-    "Upload your CSV dataset",
-    type=["csv"]
-)
+with st.sidebar:
+
+    st.header("📂 Dataset Upload")
+
+    uploaded_file = st.file_uploader(
+        "Upload Nassau Candy Distributor CSV",
+        type=["csv"]
+    )
 
 if uploaded_file is not None:
-    df = load_csv(uploaded_file)
-elif Path(file_name).exists():
-    df = load_csv(file_name)
+
+    raw_data = pd.read_csv(uploaded_file)
+
 else:
-    st.error(
-        f"Please upload {file_name} or place it beside app.py."
-    )
+
+    try:
+        raw_data = pd.read_csv(
+            "Nassau Candy Distributor.csv"
+        )
+
+    except FileNotFoundError:
+
+        st.warning(
+            "Please upload Nassau Candy Distributor.csv "
+            "using the sidebar."
+        )
+
+        st.stop()
+
+
+try:
+
+    df = prepare_data(raw_data)
+
+except Exception as error:
+
+    st.error(f"Dataset Error: {error}")
     st.stop()
 
-# --------------------------------------------------
-# 3. DATA CLEANING
-# --------------------------------------------------
 
-required_columns = [
-    "Order ID", "Order Date", "Customer ID", "Region",
-    "Division", "Product Name", "Sales", "Units",
-    "Gross Profit", "Cost"
+# ------------------------------------------------
+# SIDEBAR FILTERS
+# ------------------------------------------------
+
+def get_options(column):
+
+    values = sorted(
+        df[column].dropna().astype(str).unique()
+    )
+
+    return ["All"] + values
+
+
+with st.sidebar:
+
+    st.header("🔎 Dashboard Filters")
+
+    region_filter = st.selectbox(
+        "Select Region",
+        get_options("Region")
+    )
+
+    division_filter = st.selectbox(
+        "Select Division",
+        get_options("Division")
+    )
+
+    product_filter = st.selectbox(
+        "Select Product",
+        get_options("Product Name")
+    )
+
+    ship_filter = st.selectbox(
+        "Select Ship Mode",
+        get_options("Ship Mode")
+    )
+
+    st.divider()
+
+    st.subheader("⚖️ Optimization Priority")
+
+    speed_priority = st.slider(
+        "Shipping Speed Priority",
+        0, 100, 50, 5
+    )
+
+    st.caption(
+        f"Speed: {speed_priority}% | "
+        f"Profitability: {100-speed_priority}%"
+    )
+
+
+filtered = df.copy()
+
+filters = [
+    ("Region", region_filter),
+    ("Division", division_filter),
+    ("Product Name", product_filter),
+    ("Ship Mode", ship_filter)
 ]
 
-missing = [c for c in required_columns if c not in df.columns]
+for column, selection in filters:
 
-if missing:
-    st.error("Missing columns: " + ", ".join(missing))
-    st.stop()
+    if selection != "All":
 
-df = df.dropna(subset=["Order Date", "Sales"]).copy()
+        filtered = filtered[
+            filtered[column].astype(str) == selection
+        ]
 
-for col in ["Region", "Division", "Product Name", "Customer ID"]:
-    df[col] = df[col].fillna("Unknown").astype(str)
 
-df["Year"] = df["Order Date"].dt.year
-df["Month"] = df["Order Date"].dt.month
-df["YearMonth"] = df["Order Date"].dt.to_period("M").astype(str)
-df["Quarter"] = df["Order Date"].dt.to_period("Q").astype(str)
+# ------------------------------------------------
+# DASHBOARD TABS
+# ------------------------------------------------
 
-df["Margin"] = np.where(
-    df["Sales"] != 0,
-    df["Gross Profit"] / df["Sales"] * 100,
-    0
-)
+overview, factory, whatif, recommendation, risk, data_tab = st.tabs([
+    "📊 Executive Overview",
+    "🏭 Factory Simulator",
+    "🔄 What-If Analysis",
+    "💡 Recommendations",
+    "⚠️ Risk & Impact",
+    "🧾 Data & Model"
+])
 
-# --------------------------------------------------
-# 4. SIDEBAR FILTERS
-# --------------------------------------------------
 
-st.sidebar.header("Dashboard Filters")
+# =================================================
+# 1. EXECUTIVE OVERVIEW
+# =================================================
 
-regions = sorted(df["Region"].unique())
-divisions = sorted(df["Division"].unique())
-products = sorted(df["Product Name"].unique())
+with overview:
 
-selected_regions = st.sidebar.multiselect(
-    "Select Region", regions, default=regions
-)
+    st.header("Executive Overview")
 
-selected_divisions = st.sidebar.multiselect(
-    "Select Division", divisions, default=divisions
-)
+    col1, col2, col3, col4 = st.columns(4)
 
-selected_products = st.sidebar.multiselect(
-    "Select Product", products, default=products
-)
+    total_sales = filtered["Sales"].sum()
+    total_profit = filtered["Gross Profit"].sum()
 
-date_min = df["Order Date"].min().date()
-date_max = df["Order Date"].max().date()
-
-date_range = st.sidebar.date_input(
-    "Select Order Date Range",
-    value=(date_min, date_max),
-    min_value=date_min,
-    max_value=date_max
-)
-
-filtered = df[
-    df["Region"].isin(selected_regions)
-    & df["Division"].isin(selected_divisions)
-    & df["Product Name"].isin(selected_products)
-].copy()
-
-if isinstance(date_range, (tuple, list)) and len(date_range) == 2:
-    filtered = filtered[
-        filtered["Order Date"].dt.date.between(
-            date_range[0], date_range[1]
-        )
-    ]
-
-if filtered.empty:
-    st.warning("No records found for the selected filters.")
-    st.stop()
-
-# --------------------------------------------------
-# 5. KPI CALCULATIONS
-# --------------------------------------------------
-
-sales = filtered["Sales"].sum()
-profit = filtered["Gross Profit"].sum()
-cost = filtered["Cost"].sum()
-units = filtered["Units"].sum()
-
-orders = filtered["Order ID"].nunique()
-customers = filtered["Customer ID"].nunique()
-
-margin = profit / sales * 100 if sales else 0
-average_order_value = sales / orders if orders else 0
-
-# --------------------------------------------------
-# 6. CHART FUNCTION
-# --------------------------------------------------
-
-def show_chart(fig, height=400):
-    fig.update_layout(
-        height=height,
-        template="plotly_white",
-        margin=dict(l=25, r=25, t=65, b=35)
-    )
-    st.plotly_chart(fig, use_container_width=True)
-
-# --------------------------------------------------
-# 7. EXECUTIVE OVERVIEW
-# --------------------------------------------------
-
-st.header("1. Executive Overview")
-
-c1, c2, c3, c4 = st.columns(4)
-
-c1.metric("Total Sales", f"${sales:,.2f}")
-c2.metric("Gross Profit", f"${profit:,.2f}")
-c3.metric("Total Orders", f"{orders:,}")
-c4.metric("Units Sold", f"{units:,.0f}")
-
-c1, c2, c3, c4 = st.columns(4)
-
-c1.metric("Unique Customers", f"{customers:,}")
-c2.metric("Profit Margin", f"{margin:.2f}%")
-c3.metric("Average Order Value", f"${average_order_value:,.2f}")
-c4.metric("Total Cost", f"${cost:,.2f}")
-
-# --------------------------------------------------
-# 8. SALES TREND ANALYSIS
-# --------------------------------------------------
-
-st.header("2. Sales Trend Analysis")
-
-monthly = filtered.groupby("YearMonth", as_index=False).agg(
-    Sales=("Sales", "sum"),
-    Profit=("Gross Profit", "sum"),
-    Units=("Units", "sum")
-)
-
-monthly["MonthDate"] = pd.to_datetime(monthly["YearMonth"] + "-01")
-
-c1, c2 = st.columns(2)
-
-with c1:
-    show_chart(
-        px.line(
-            monthly, x="MonthDate", y="Sales",
-            markers=True, title="Monthly Sales Trend"
-        )
+    col1.metric(
+        "Total Sales",
+        f"${total_sales:,.2f}"
     )
 
-with c2:
-    show_chart(
-        px.area(
-            monthly, x="MonthDate", y="Sales",
-            title="Monthly Sales Area Chart"
-        )
+    col2.metric(
+        "Gross Profit",
+        f"${total_profit:,.2f}"
     )
 
-fig = go.Figure()
-
-fig.add_bar(
-    x=monthly["MonthDate"],
-    y=monthly["Sales"],
-    name="Sales"
-)
-
-fig.add_scatter(
-    x=monthly["MonthDate"],
-    y=monthly["Profit"],
-    name="Gross Profit",
-    mode="lines+markers",
-    yaxis="y2"
-)
-
-fig.update_layout(
-    title="Sales and Gross Profit Comparison",
-    yaxis=dict(title="Sales"),
-    yaxis2=dict(title="Gross Profit", overlaying="y", side="right")
-)
-
-show_chart(fig)
-
-quarterly = filtered.groupby("Quarter", as_index=False).agg(
-    Sales=("Sales", "sum"),
-    Profit=("Gross Profit", "sum")
-)
-
-show_chart(
-    px.bar(
-        quarterly,
-        x="Quarter",
-        y=["Sales", "Profit"],
-        barmode="group",
-        title="Quarterly Sales and Profit"
-    )
-)
-
-# --------------------------------------------------
-# 9. REGIONAL PERFORMANCE
-# --------------------------------------------------
-
-st.header("3. Regional Performance")
-
-regional = filtered.groupby("Region", as_index=False).agg(
-    Sales=("Sales", "sum"),
-    Profit=("Gross Profit", "sum"),
-    Orders=("Order ID", "nunique"),
-    Units=("Units", "sum")
-)
-
-regional["Margin"] = np.where(
-    regional["Sales"] != 0,
-    regional["Profit"] / regional["Sales"] * 100,
-    0
-)
-
-c1, c2 = st.columns(2)
-
-with c1:
-    show_chart(
-        px.bar(
-            regional.sort_values("Sales"),
-            x="Sales", y="Region",
-            orientation="h",
-            title="Sales by Region"
-        )
+    col3.metric(
+        "Total Orders",
+        f"{filtered['Order ID'].nunique():,}"
     )
 
-with c2:
-    show_chart(
-        px.pie(
-            regional,
-            names="Region",
-            values="Sales",
-            hole=0.5,
-            title="Regional Sales Contribution"
-        )
+    col4.metric(
+        "Units Sold",
+        f"{filtered['Units'].sum():,.0f}"
     )
 
-c1, c2 = st.columns(2)
+    col5, col6, col7, col8 = st.columns(4)
 
-with c1:
-    show_chart(
-        px.bar(
-            regional,
-            x="Region",
-            y=["Sales", "Profit"],
-            barmode="group",
-            title="Regional Sales vs Profit"
-        )
+    col5.metric(
+        "Customers",
+        f"{filtered['Customer ID'].nunique():,}"
     )
 
-with c2:
-    show_chart(
-        px.bar(
-            regional,
-            x="Region",
-            y="Margin",
-            title="Profit Margin by Region"
-        )
+    margin = (
+        total_profit / total_sales * 100
+        if total_sales else 0
     )
 
-show_chart(
-    px.treemap(
-        regional,
-        path=["Region"],
-        values="Sales",
-        color="Profit",
-        title="Regional Revenue Treemap"
-    )
-)
-
-# --------------------------------------------------
-# 10. PRODUCT AND DIVISION ANALYSIS
-# --------------------------------------------------
-
-st.header("4. Product and Division Analysis")
-
-product = filtered.groupby("Product Name", as_index=False).agg(
-    Sales=("Sales", "sum"),
-    Profit=("Gross Profit", "sum"),
-    Units=("Units", "sum"),
-    Cost=("Cost", "sum")
-).sort_values("Sales", ascending=False)
-
-c1, c2 = st.columns(2)
-
-with c1:
-    show_chart(
-        px.bar(
-            product.head(10).sort_values("Sales"),
-            x="Sales",
-            y="Product Name",
-            orientation="h",
-            title="Top 10 Products by Sales"
-        ),
-        450
+    col6.metric(
+        "Profit Margin",
+        f"{margin:.2f}%"
     )
 
-with c2:
-    show_chart(
-        px.bar(
-            product.nlargest(10, "Profit").sort_values("Profit"),
-            x="Profit",
-            y="Product Name",
-            orientation="h",
-            title="Top 10 Products by Profit"
-        ),
-        450
+    average_order = (
+        filtered.groupby("Order ID")["Sales"].sum().mean()
+        if not filtered.empty else 0
     )
 
-show_chart(
-    px.treemap(
-        product,
-        path=["Product Name"],
-        values="Sales",
-        color="Profit",
-        title="Product Revenue Treemap"
-    ),
-    460
-)
-
-show_chart(
-    px.funnel(
-        product.head(10),
-        x="Sales",
-        y="Product Name",
-        title="Top Product Revenue Ranking"
-    ),
-    440
-)
-
-division = filtered.groupby("Division", as_index=False).agg(
-    Sales=("Sales", "sum"),
-    Profit=("Gross Profit", "sum"),
-    Units=("Units", "sum")
-)
-
-c1, c2 = st.columns(2)
-
-with c1:
-    show_chart(
-        px.pie(
-            division,
-            names="Division",
-            values="Sales",
-            hole=0.5,
-            title="Division Sales Contribution"
-        )
+    col7.metric(
+        "Average Order Value",
+        f"${average_order:,.2f}"
     )
 
-with c2:
-    show_chart(
-        px.bar(
-            division,
-            x="Division",
-            y=["Sales", "Profit"],
-            barmode="group",
-            title="Division Sales and Profit"
-        )
+    col8.metric(
+        "Total Records",
+        f"{len(filtered):,}"
     )
 
-hierarchy = filtered.groupby(
-    ["Region", "Division", "Product Name"],
-    as_index=False
-)["Sales"].sum()
+    st.divider()
 
-show_chart(
-    px.sunburst(
-        hierarchy,
-        path=["Region", "Division", "Product Name"],
-        values="Sales",
-        title="Region, Division and Product Analysis"
-    ),
-    540
-)
+    left, right = st.columns(2)
 
-# --------------------------------------------------
-# 11. CUSTOMER ANALYSIS
-# --------------------------------------------------
-
-st.header("5. Customer Analytics")
-
-customer = filtered.groupby("Customer ID", as_index=False).agg(
-    Sales=("Sales", "sum"),
-    Profit=("Gross Profit", "sum"),
-    Orders=("Order ID", "nunique")
-)
-
-c1, c2 = st.columns(2)
-
-with c1:
-    show_chart(
-        px.bar(
-            customer.nlargest(10, "Sales").sort_values("Sales"),
-            x="Sales",
-            y="Customer ID",
-            orientation="h",
-            title="Top 10 Customers by Revenue"
-        )
+    monthly_sales = (
+        filtered.dropna(subset=["Order Date"])
+        .groupby("Order Month", as_index=False)
+        .agg(Sales=("Sales", "sum"))
     )
 
-with c2:
-    show_chart(
-        px.scatter(
-            customer,
-            x="Orders",
-            y="Sales",
-            size="Profit",
-            color="Sales",
-            hover_name="Customer ID",
-            title="Customer Orders vs Revenue"
-        )
-    )
+    with left:
 
-show_chart(
-    px.histogram(
-        customer,
-        x="Sales",
-        nbins=25,
-        title="Customer Revenue Distribution"
-    )
-)
+        st.subheader("Monthly Sales Trend")
 
-# --------------------------------------------------
-# 12. FINANCIAL ANALYSIS
-# --------------------------------------------------
+        if not monthly_sales.empty:
 
-st.header("6. Financial Performance")
-
-c1, c2 = st.columns(2)
-
-with c1:
-    fig = go.Figure(
-        go.Indicator(
-            mode="gauge+number",
-            value=margin,
-            number={"suffix": "%"},
-            title={"text": "Gross Profit Margin"},
-            gauge={"axis": {"range": [0, 100]}}
-        )
-    )
-    show_chart(fig, 350)
-
-with c2:
-    fig = go.Figure(
-        go.Waterfall(
-            measure=["relative", "relative", "total"],
-            x=["Sales", "Cost", "Reported Gross Profit"],
-            y=[sales, -cost, profit]
-        )
-    )
-    fig.update_layout(title="Sales, Cost and Profit Waterfall")
-    show_chart(fig, 350)
-
-show_chart(
-    px.scatter(
-        filtered,
-        x="Sales",
-        y="Gross Profit",
-        color="Division",
-        hover_data=["Product Name", "Region"],
-        title="Sales vs Gross Profit"
-    )
-)
-
-show_chart(
-    px.box(
-        filtered,
-        x="Division",
-        y="Margin",
-        color="Division",
-        title="Profit Margin Distribution"
-    )
-)
-
-show_chart(
-    px.violin(
-        filtered,
-        x="Region",
-        y="Sales",
-        color="Region",
-        box=True,
-        title="Sales Distribution by Region"
-    )
-)
-
-# --------------------------------------------------
-# 13. STATISTICAL ANALYSIS
-# --------------------------------------------------
-
-st.header("7. Statistical Analysis")
-
-c1, c2 = st.columns(2)
-
-with c1:
-    show_chart(
-        px.histogram(
-            filtered,
-            x="Sales",
-            nbins=35,
-            title="Sales Distribution Histogram"
-        )
-    )
-
-with c2:
-    show_chart(
-        px.box(
-            filtered,
-            x="Region",
-            y="Sales",
-            color="Region",
-            title="Sales Spread by Region"
-        )
-    )
-
-correlation = filtered[
-    ["Sales", "Units", "Gross Profit", "Cost"]
-].corr()
-
-show_chart(
-    px.imshow(
-        correlation,
-        text_auto=".2f",
-        zmin=-1,
-        zmax=1,
-        title="Correlation Matrix"
-    )
-)
-
-# --------------------------------------------------
-# 14. SEASONALITY HEATMAP
-# --------------------------------------------------
-
-st.header("8. Sales Seasonality Analysis")
-
-heatmap = filtered.pivot_table(
-    index="Year",
-    columns="Month",
-    values="Sales",
-    aggfunc="sum",
-    fill_value=0
-).reindex(columns=range(1, 13), fill_value=0)
-
-show_chart(
-    px.imshow(
-        heatmap,
-        aspect="auto",
-        title="Monthly Sales Heatmap"
-    ),
-    360
-)
-
-# --------------------------------------------------
-# 15. PARETO ANALYSIS
-# --------------------------------------------------
-
-st.header("9. Pareto Analysis")
-
-pareto = product.sort_values("Sales", ascending=False).copy()
-
-pareto["Cumulative Share"] = (
-    pareto["Sales"].cumsum() / pareto["Sales"].sum()
-) * 100
-
-fig = make_subplots(specs=[[{"secondary_y": True}]])
-
-fig.add_bar(
-    x=pareto["Product Name"],
-    y=pareto["Sales"],
-    name="Sales"
-)
-
-fig.add_scatter(
-    x=pareto["Product Name"],
-    y=pareto["Cumulative Share"],
-    name="Cumulative Sales Share",
-    mode="lines+markers",
-    secondary_y=True
-)
-
-fig.update_layout(
-    title="Product Revenue Pareto Chart",
-    xaxis_tickangle=-45
-)
-
-show_chart(fig, 450)
-
-# --------------------------------------------------
-# 16. GEOGRAPHICAL ANALYSIS
-# --------------------------------------------------
-
-st.header("10. Geographical Sales Analysis")
-
-if "State/Province" in filtered.columns:
-
-    state = filtered.groupby(
-        "State/Province", as_index=False
-    )["Sales"].sum().nlargest(12, "Sales")
-
-    show_chart(
-        px.bar(
-            state.sort_values("Sales"),
-            x="Sales",
-            y="State/Province",
-            orientation="h",
-            title="Top 12 States / Provinces"
-        ),
-        450
-    )
-
-if "City" in filtered.columns:
-
-    city = filtered.groupby(
-        "City", as_index=False
-    )["Sales"].sum().nlargest(12, "Sales")
-
-    show_chart(
-        px.bar(
-            city.sort_values("Sales"),
-            x="Sales",
-            y="City",
-            orientation="h",
-            title="Top 12 Cities by Sales"
-        ),
-        450
-    )
-
-# --------------------------------------------------
-# 17. SHIPPING ANALYSIS
-# --------------------------------------------------
-
-st.header("11. Shipping and Order Fulfilment")
-
-if "Ship Mode" in filtered.columns:
-
-    shipping = filtered.groupby(
-        "Ship Mode", as_index=False
-    ).agg(
-        Orders=("Order ID", "nunique"),
-        Sales=("Sales", "sum")
-    )
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-        show_chart(
-            px.pie(
-                shipping,
-                names="Ship Mode",
-                values="Orders",
-                hole=0.5,
-                title="Orders by Shipping Mode"
-            )
-        )
-
-    with c2:
-        show_chart(
-            px.bar(
-                shipping,
-                x="Ship Mode",
+            fig = px.line(
+                monthly_sales,
+                x="Order Month",
                 y="Sales",
-                title="Sales by Shipping Mode"
+                markers=True,
+                template="plotly_dark"
             )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+    with right:
+
+        st.subheader("Regional Sales Performance")
+
+        regional = (
+            filtered.groupby("Region", as_index=False)
+            .agg(Sales=("Sales", "sum"))
         )
 
-if "Ship Date" in filtered.columns:
+        if not regional.empty:
 
-    shipping_days = filtered.dropna(
-        subset=["Ship Date"]
-    ).copy()
+            fig = px.bar(
+                regional,
+                x="Region",
+                y="Sales",
+                color="Sales",
+                template="plotly_dark"
+            )
 
-    shipping_days["Shipping Days"] = (
-        shipping_days["Ship Date"]
-        - shipping_days["Order Date"]
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+    left, right = st.columns(2)
+
+    with left:
+
+        st.subheader("Division-wise Sales")
+
+        division = (
+            filtered.groupby("Division", as_index=False)
+            .agg(Sales=("Sales", "sum"))
+        )
+
+        if not division.empty:
+
+            fig = px.pie(
+                division,
+                names="Division",
+                values="Sales",
+                hole=0.45,
+                template="plotly_dark"
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+    with right:
+
+        st.subheader("Top 10 Products")
+
+        top_products = (
+            filtered.groupby("Product Name", as_index=False)
+            .agg(Sales=("Sales", "sum"))
+            .nlargest(10, "Sales")
+        )
+
+        if not top_products.empty:
+
+            fig = px.bar(
+                top_products,
+                x="Sales",
+                y="Product Name",
+                orientation="h",
+                template="plotly_dark"
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+
+# =================================================
+# 2. FACTORY OPTIMIZATION SIMULATOR
+# =================================================
+
+with factory:
+
+    st.header("🏭 Factory Optimization Simulator")
+
+    st.write(
+        "Select a product to analyse its sales, "
+        "profitability and regional demand."
+    )
+
+    products = sorted(
+        filtered["Product Name"].dropna().unique()
+    )
+
+    if products:
+
+        selected_product = st.selectbox(
+            "Select Product",
+            products,
+            key="factory_product"
+        )
+
+        product_data = filtered[
+            filtered["Product Name"] == selected_product
+        ]
+
+        a, b, c = st.columns(3)
+
+        a.metric(
+            "Product Sales",
+            f"${product_data['Sales'].sum():,.2f}"
+        )
+
+        b.metric(
+            "Gross Profit",
+            f"${product_data['Gross Profit'].sum():,.2f}"
+        )
+
+        c.metric(
+            "Units Sold",
+            f"{product_data['Units'].sum():,.0f}"
+        )
+
+        st.subheader("Product Demand Across Regions")
+
+        demand = (
+            product_data.groupby("Region", as_index=False)
+            .agg(Units=("Units", "sum"))
+        )
+
+        if not demand.empty:
+
+            fig = px.bar(
+                demand,
+                x="Region",
+                y="Units",
+                color="Units",
+                template="plotly_dark"
+            )
+
+            st.plotly_chart(
+                fig,
+                use_container_width=True
+            )
+
+    st.warning(
+        "Factory IDs, factory locations, capacities and "
+        "product-to-factory eligibility are not available "
+        "in the supplied dataset. Genuine factory-level "
+        "predictions require these additional inputs."
+    )
+
+
+# =================================================
+# 3. WHAT-IF SCENARIO ANALYSIS
+# =================================================
+
+with whatif:
+
+    st.header("🔄 What-If Scenario Analysis")
+
+    st.write(
+        "Upload supplementary factory-level scenario data "
+        "to compare current and alternative factory assignments."
+    )
+
+    st.markdown("""
+    Required columns in the supplementary CSV:
+
+    - Factory
+    - Product Name
+    - Region
+    - Predicted Lead Time (Days)
+    - Shipping Cost
+    - Capacity Units
+    """)
+
+    factory_file = st.file_uploader(
+        "Upload Factory Scenario CSV",
+        type=["csv"],
+        key="factory_csv"
+    )
+
+    if factory_file is not None:
+
+        scenario = pd.read_csv(factory_file)
+
+        required = [
+            "Factory",
+            "Product Name",
+            "Region",
+            "Predicted Lead Time (Days)",
+            "Shipping Cost",
+            "Capacity Units"
+        ]
+
+        missing = [
+            col for col in required
+            if col not in scenario.columns
+        ]
+
+        if missing:
+
+            st.error(
+                "Missing columns: " + ", ".join(missing)
+            )
+
+        else:
+
+            for col in [
+                "Predicted Lead Time (Days)",
+                "Shipping Cost",
+                "Capacity Units"
+            ]:
+
+                scenario[col] = pd.to_numeric(
+                    scenario[col],
+                    errors="coerce"
+                )
+
+            p = st.selectbox(
+                "Select Product",
+                sorted(scenario["Product Name"].dropna().unique()),
+                key="scenario_product"
+            )
+
+            r = st.selectbox(
+                "Select Region",
+                sorted(scenario["Region"].dropna().unique()),
+                key="scenario_region"
+            )
+
+            comparison = scenario[
+                (scenario["Product Name"] == p) &
+                (scenario["Region"] == r)
+            ].dropna(
+                subset=[
+                    "Predicted Lead Time (Days)",
+                    "Shipping Cost"
+                ]
+            ).copy()
+
+            if not comparison.empty:
+
+                lead = comparison["Predicted Lead Time (Days)"]
+                cost = comparison["Shipping Cost"]
+
+                lead_range = lead.max() - lead.min()
+                cost_range = cost.max() - cost.min()
+
+                speed_score = (
+                    1 - (lead - lead.min()) / lead_range
+                    if lead_range else pd.Series(1.0, index=lead.index)
+                )
+
+                profit_score = (
+                    1 - (cost - cost.min()) / cost_range
+                    if cost_range else pd.Series(1.0, index=cost.index)
+                )
+
+                speed_weight = speed_priority / 100
+
+                comparison["Scenario Score"] = (
+                    speed_weight * speed_score +
+                    (1 - speed_weight) * profit_score
+                )
+
+                comparison = comparison.sort_values(
+                    "Scenario Score",
+                    ascending=False
+                )
+
+                best = comparison.iloc[0]
+
+                st.success(
+                    f"Best scenario under supplied assumptions: "
+                    f"{best['Factory']}"
+                )
+
+                a, b, c = st.columns(3)
+
+                a.metric(
+                    "Predicted Lead Time",
+                    f"{best['Predicted Lead Time (Days)']:.1f} days"
+                )
+
+                b.metric(
+                    "Shipping Cost",
+                    f"${best['Shipping Cost']:,.2f}"
+                )
+
+                c.metric(
+                    "Capacity",
+                    f"{best['Capacity Units']:,.0f}"
+                )
+
+                fig = px.bar(
+                    comparison,
+                    x="Factory",
+                    y="Predicted Lead Time (Days)",
+                    color="Scenario Score",
+                    template="plotly_dark"
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True
+                )
+
+                st.dataframe(
+                    comparison,
+                    use_container_width=True
+                )
+
+            else:
+
+                st.warning(
+                    "No matching scenario data found."
+                )
+
+    else:
+
+        st.info(
+            "Upload factory-level scenario data to activate "
+            "the factory comparison."
+        )
+
+
+# =================================================
+# 4. RECOMMENDATION DASHBOARD
+# =================================================
+
+with recommendation:
+
+    st.header("💡 Recommendation Dashboard")
+
+    st.write(
+        "Business review priorities based on historical "
+        "regional sales and profitability."
+    )
+
+    regional = (
+        filtered.groupby("Region", as_index=False)
+        .agg(
+            Sales=("Sales", "sum"),
+            Profit=("Gross Profit", "sum"),
+            Units=("Units", "sum")
+        )
+    )
+
+    if not regional.empty:
+
+        regional["Profit Margin (%)"] = np.where(
+            regional["Sales"] > 0,
+            regional["Profit"] / regional["Sales"] * 100,
+            np.nan
+        )
+
+        st.subheader("Regional Performance Ranking")
+
+        st.dataframe(
+            regional.sort_values(
+                "Sales",
+                ascending=False
+            ),
+            use_container_width=True
+        )
+
+        highest_sales = regional.sort_values(
+            "Sales",
+            ascending=False
+        ).iloc[0]
+
+        lowest_margin = regional.sort_values(
+            "Profit Margin (%)"
+        ).iloc[0]
+
+        st.markdown(
+            f"- Review distribution readiness in "
+            f"**{highest_sales['Region']}**, the highest-sales "
+            f"region under the current filters."
+        )
+
+        st.markdown(
+            f"- Investigate product mix and costs in "
+            f"**{lowest_margin['Region']}**, which has the "
+            f"lowest observed gross margin under the current filters."
+        )
+
+        st.markdown(
+            "- Validate factory locations, capacities and product "
+            "eligibility before proposing reassignment."
+        )
+
+        st.markdown(
+            "- Compare alternative assignments using shipping "
+            "lead time, cost, capacity and profit impact."
+        )
+
+
+# =================================================
+# 5. RISK AND IMPACT PANEL
+# =================================================
+
+with risk:
+
+    st.header("⚠️ Risk & Impact Panel")
+
+    total_sales = filtered["Sales"].sum()
+    total_profit = filtered["Gross Profit"].sum()
+
+    margin = (
+        total_profit / total_sales * 100
+        if total_sales else 0
+    )
+
+    a, b, c = st.columns(3)
+
+    a.metric(
+        "Gross Profit",
+        f"${total_profit:,.2f}"
+    )
+
+    b.metric(
+        "Gross Margin",
+        f"{margin:.2f}%"
+    )
+
+    lead_time = (
+        filtered["Ship Date"] -
+        filtered["Order Date"]
     ).dt.days
 
-    shipping_days = shipping_days[
-        shipping_days["Shipping Days"] >= 0
-    ]
+    invalid_count = int(
+        (
+            lead_time.notna() &
+            ~lead_time.between(0, 90)
+        ).sum()
+    )
 
-    if not shipping_days.empty:
-        show_chart(
-            px.box(
-                shipping_days,
-                x="Ship Mode",
-                y="Shipping Days",
-                color="Ship Mode",
-                title="Order-to-Ship Time"
-            )
+    c.metric(
+        "Suspicious Lead-Time Records",
+        f"{invalid_count:,}"
+    )
+
+    st.subheader("Important Operational Risks")
+
+    st.markdown("""
+    - **Factory Data Gap:** Factory IDs, locations and capacity
+      information are not included in the supplied dataset.
+
+    - **Shipping Date Validation:** Order dates and ship dates
+      should be checked before calculating reliable lead times.
+
+    - **Profitability Risk:** Any proposed reassignment should
+      consider gross profit and additional shipping costs.
+
+    - **Operational Risk:** Factory capacity and product
+      eligibility must be checked before implementation.
+    """)
+
+    if invalid_count > 0:
+
+        st.warning(
+            f"{invalid_count:,} records have lead times outside "
+            "the 0–90 day validation range. Review these dates."
         )
 
-# --------------------------------------------------
-# 18. AUTOMATED BUSINESS INSIGHTS
-# --------------------------------------------------
+    st.subheader("Sales vs Gross Profit")
 
-st.header("12. Automated Business Summary")
+    if not filtered.empty:
 
-best_region = regional.loc[
-    regional["Sales"].idxmax(), "Region"
-]
+        fig = px.scatter(
+            filtered,
+            x="Sales",
+            y="Gross Profit",
+            color="Region",
+            hover_data=["Product Name", "Ship Mode"],
+            template="plotly_dark"
+        )
 
-best_product = product.iloc[0]["Product Name"]
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
 
-best_division = division.loc[
-    division["Sales"].idxmax(), "Division"
-]
 
-best_customer = customer.loc[
-    customer["Sales"].idxmax(), "Customer ID"
-]
+# =================================================
+# 6. DATA AND MODEL
+# =================================================
 
-st.markdown(f"""
-### Key Business Findings
+with data_tab:
 
-- **Total Sales:** ${sales:,.2f}
-- **Gross Profit:** ${profit:,.2f}
-- **Profit Margin:** {margin:.2f}%
-- **Leading Region:** {best_region}
-- **Leading Product:** {best_product}
-- **Leading Division:** {best_division}
-- **Top Customer:** {best_customer}
-- **Total Orders:** {orders:,}
-- **Unique Customers:** {customers:,}
+    st.header("🧾 Data & Model")
 
-### Management Interpretation
+    st.write(
+        f"Dataset contains {len(df):,} rows "
+        f"and {len(df.columns)} columns."
+    )
 
-Compare sales, profit and margin before prioritising a product or region.
-Monthly trends can support sales planning, while product and customer
-rankings can help identify important revenue contributors.
-""")
+    st.subheader("Dataset Columns")
 
-# --------------------------------------------------
-# 19. DATA TABLE AND DOWNLOAD
-# --------------------------------------------------
+    st.write(", ".join(df.columns))
 
-st.header("13. Data Quality and Transaction Details")
+    st.subheader("Lead-Time Validation")
 
-a, b, c = st.columns(3)
+    lead_time = (
+        df["Ship Date"] - df["Order Date"]
+    ).dt.days
 
-a.metric("Total Dataset Rows", f"{len(df):,}")
-b.metric("Filtered Rows", f"{len(filtered):,}")
-c.metric(
-    "Missing Values",
-    f"{int(filtered.isna().sum().sum()):,}"
-)
+    valid = lead_time.between(0, 90)
 
-st.dataframe(filtered.head(100), use_container_width=True)
+    st.metric(
+        "Lead Times Between 0 and 90 Days",
+        f"{int(valid.sum()):,}"
+    )
 
-st.download_button(
-    label="Download Filtered Dataset",
-    data=filtered.to_csv(index=False).encode("utf-8"),
-    file_name="Nassau_Candy_Filtered_Data.csv",
-    mime="text/csv"
-)
+    st.metric(
+        "Lead Times Outside Validation Range",
+        f"{int((lead_time.notna() & ~valid).sum()):,}"
+    )
+
+    st.info(
+        "A reliable predictive model should only be trained "
+        "after validating the date values and obtaining the "
+        "factory-level predictors required by the project."
+    )
+
+    st.subheader("Dataset Preview")
+
+    st.dataframe(
+        filtered.head(200),
+        use_container_width=True
+    )
+
+    st.download_button(
+        "⬇️ Download Filtered Dataset",
+        filtered.to_csv(index=False).encode("utf-8"),
+        file_name="Nassau_Candy_Filtered_Data.csv",
+        mime="text/csv"
+    )
+
+
+# ------------------------------------------------
+# FOOTER
+# ------------------------------------------------
 
 st.divider()
 
 st.caption(
-    "Nassau Candy Business Intelligence Dashboard | "
-    "Python | Streamlit | Pandas | NumPy | Plotly"
+    "Developed using Python, Pandas, NumPy, Plotly and Streamlit."
 )
