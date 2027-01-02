@@ -8,24 +8,37 @@ from plotly.subplots import make_subplots
 from style import apply_custom_style
 
 # PAGE CONFIGURATION
-st.set_page_config("Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor")
-    page_title="Factory Reallocation & Shipping Optimization",
+st.set_page_config(
+    page_title="Factory Reallocation & Shipping Optimization Recommendation System",
     page_icon="🏭",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
+
 # APPLY CUSTOM DESIGN
 apply_custom_style()
 
 # DASHBOARD TITLE
-st.title("🏭 Factory Reallocation & Shipping Optimization Recommendation System for Nassau Candy Distributor")
+# ==========================================
+# DASHBOARD TITLE AND BRANDING
+# ==========================================
 
-
-st.caption(
-    "An Interactive Business Intelligence System for Factory Allocation, "
-    "Regional Distribution and Shipping Optimization"
+st.title(
+    "🏭 Factory Reallocation & Shipping Optimization "
+    "Recommendation System for Nassau Candy Distributor"
 )
+
+st.markdown(
+    """
+    **An Interactive Business Intelligence Dashboard**
+
+    Data-Driven Factory Allocation, Regional Distribution,
+    Shipping Performance and Operational Optimization.
+    """
+)
+
+st.divider()
 
 # --------------------------------------------------
 # 2. LOAD DATASET
